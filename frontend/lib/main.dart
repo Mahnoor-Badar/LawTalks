@@ -691,12 +691,16 @@ class _IncidentAssessmentPageState extends State<IncidentAssessmentPage> {
       'ur': 'براہِ کرم دائرہ اختیار، کردار، حادثے کی قسم، تاریخ اور وقت مکمل کریں۔',
       'urdish': 'Jurisdiction, role, accident type, date aur time complete karein.',
     },
-    'captured': {'en': 'Assessment details captured', 'ur': 'حادثے کی معلومات درج ہو گئیں', 'urdish': 'Assessment ki details record ho gayi hain'},
-    'capturedBody': {
-      'en': 'Your incident information was successfully received by the LawTalks backend. It has not yet been saved permanently or processed by the AI legal research system.',
-      'ur': 'آپ کی حادثے کی معلومات LawTalks بیک اینڈ کو موصول ہو گئی ہیں۔ ابھی یہ مستقل طور پر محفوظ نہیں ہوئیں اور نہ ہی AI قانونی تحقیق کے ذریعے ان کا تجزیہ کیا گیا ہے۔',
-      'urdish': 'Aap ki incident information LawTalks backend ko successfully receive ho gayi hai. Abhi data permanently save nahi hua aur AI legal research ne process nahi kiya.',
-    },
+   'captured': {
+  'en': 'Incident saved successfully',
+  'ur': 'حادثے کی معلومات کامیابی سے محفوظ ہو گئیں',
+  'urdish': 'Incident successfully save ho gaya hai',
+},
+'capturedBody': {
+  'en': 'Your incident information has been successfully saved in the LawTalks database. AI legal research has not processed it yet.',
+  'ur': 'آپ کی حادثے کی معلومات LawTalks ڈیٹابیس میں کامیابی سے محفوظ ہو گئی ہیں۔ AI قانونی تحقیق نے ابھی اس کا تجزیہ نہیں کیا۔',
+  'urdish': 'Aap ki incident information LawTalks database mein successfully save ho gayi hai. AI legal research ne abhi isay process nahi kiya.',
+},
     'continue': {'en': 'Continue', 'ur': 'جاری رکھیں', 'urdish': 'Continue'},
     'validated': {
       'en': 'Information successfully received by the backend.',

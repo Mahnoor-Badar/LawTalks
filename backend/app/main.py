@@ -1,16 +1,27 @@
 
+import logging
+import os
 from typing import Optional
 
-from fastapi import FastAPI
+import firebase_admin
+from firebase_admin import credentials, firestore
+from google.cloud.firestore_v1 import SERVER_TIMESTAMP
+
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 
 app = FastAPI(
     title="LawTalks: Sarak Or Qanoon",
     description="Road accident legal information assistant for Punjab and Islamabad.",
-    version="0.2.0",
+    version="0.3.0",
 )
+
 
 # Allow the Flutter web app to communicate with this API.
 app.add_middleware(
@@ -22,7 +33,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
 
 
 class IncidentSubmission(BaseModel):
@@ -54,6 +64,20 @@ class IncidentSubmission(BaseModel):
     language: str = "urdish"
 
 
+def get_firestore_client():
+    try:
+        firebase_admin.get_app()
+    except ValueError:
+        credential_path = os.getenv("FIREBASE_CREDENTIALS_PATH")
+        if not credential_path:
+            raise RuntimeError("Firebase credentials are not configured.")
+
+        cred = credentials.Certificate(credential_path)
+        firebase_admin.initialize_app(cred)
+
+    return firestore.client()
+
+
 @app.get("/")
 def home():
     return {
@@ -73,8 +97,27 @@ def health_check():
 
 @app.post("/api/incidents")
 def submit_incident(incident: IncidentSubmission):
-    return {
-        "success": True,
-        "message": "Incident information received and validated.",
-        "incident": incident.model_dump(),
-    }
+    try:
+        db = get_firestore_client()
+
+        incident_data = incident.model_dump()
+        incident_data["created_at"] = SERVER_TIMESTAMP
+
+        document_ref = db.collection("incidents").document()
+        document_ref.set(incident_data)
+
+        logger.info("Incident saved successfully: %s", document_ref.id)
+
+        return {
+            "success": True,
+            "message": "Incident information saved successfully.",
+            "incident_id": document_ref.id,
+        }
+
+    except Exception:
+        logger.exception("Failed to save incident to Firestore.")
+
+        raise HTTPException(
+            status_code=503,
+            detail="Unable to save incident right now. Please try again later.",
+        )

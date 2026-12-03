@@ -28,3 +28,16 @@ venv/
 # OS files
 .DS_Store
 Thumbs.db
+# Firebase credentials and private keys
+*serviceAccountKey*.json
+firebase-adminsdk-*.json
+*.pem
+*firebase-adminsdk-*.json
+
+# Google Cloud service account key
+backend/lawtalks-adk-key.json
+
+# Python generated files
+**/__pycache__/
+*.py[cod]
+**/.adk/
