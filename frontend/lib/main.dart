@@ -538,7 +538,8 @@ class _IncidentAssessmentPageState extends State<IncidentAssessmentPage> {
   final _hospitalDetails = TextEditingController();
   final _otherRole = TextEditingController();
 
-  String _language = 'English';
+  // Stable language IDs: en, ur, urdish.
+  String _language = 'urdish';
   String? _jurisdiction = 'Punjab';
   String? _role;
   String? _accidentType;
@@ -555,26 +556,149 @@ class _IncidentAssessmentPageState extends State<IncidentAssessmentPage> {
   bool _medicalHelpNeeded = false;
   bool _submitted = false;
 
-  @override
-  void dispose() {
-    _location.dispose();
-    _description.dispose();
-    _injuryDetails.dispose();
-    _policeDetails.dispose();
-    _hospitalDetails.dispose();
-    _otherRole.dispose();
-    super.dispose();
-  }
+  // The keys are language-independent. Only the displayed text changes.
+  static const Map<String, Map<String, String>> _copy = {
+    'home': {
+      'en': 'Home', 'ur': 'ہوم', 'urdish': 'Home',
+    },
+    'step': {
+      'en': 'STEP 1  /  INCIDENT INTAKE',
+      'ur': 'مرحلہ 1  /  حادثے کی معلومات',
+      'urdish': 'STEP 1  /  Incident ki details',
+    },
+    'introTitle': {
+      'en': 'Tell us what happened.',
+      'ur': 'ہمیں بتائیں کہ کیا ہوا۔',
+      'urdish': 'Batayein accident mein kya hua.',
+    },
+    'introBody': {
+      'en': 'Share the details of the road accident. This information will help prepare relevant legal research.',
+      'ur': 'سڑک کے حادثے کی تفصیلات بتائیں۔ یہ معلومات متعلقہ قانونی تحقیق تیار کرنے میں مدد دیں گی۔',
+      'urdish': 'Road accident ki details share karein. Is se relevant laws par research karne mein madad milegi.',
+    },
+    'language': {
+      'en': 'Choose language / زبان منتخب کریں',
+      'ur': 'زبان منتخب کریں',
+      'urdish': 'Apni language select karein',
+    },
+    'en': {'en': 'English', 'ur': 'English', 'urdish': 'English'},
+    'ur': {'en': 'Urdu', 'ur': 'اردو', 'urdish': 'Urdu'},
+    'urdish': {'en': 'Urdish', 'ur': 'اردش', 'urdish': 'Urdish'},
+    's1': {'en': 'Where did it happen?', 'ur': 'حادثہ کہاں پیش آیا؟', 'urdish': 'Accident kahan hua?'},
+    's1sub': {
+      'en': 'Select the legal jurisdiction and provide the location.',
+      'ur': 'قانونی دائرہ اختیار منتخب کریں اور مقام درج کریں۔',
+      'urdish': 'Jurisdiction select karein aur accident ki location batayein.',
+    },
+    'jurisdiction': {'en': 'Jurisdiction', 'ur': 'قانونی دائرہ اختیار', 'urdish': 'Jurisdiction'},
+    'punjab': {'en': 'Punjab, Pakistan', 'ur': 'پنجاب، پاکستان', 'urdish': 'Punjab, Pakistan'},
+    'islamabad': {'en': 'Islamabad Capital Territory', 'ur': 'اسلام آباد کیپیٹل ٹیریٹری', 'urdish': 'Islamabad Capital Territory'},
+    'location': {'en': 'Accident location', 'ur': 'حادثے کا مقام', 'urdish': 'Accident ki location'},
+    'locationHint': {
+      'en': 'Area, road, city or nearest landmark',
+      'ur': 'علاقہ، سڑک، شہر یا قریبی معروف مقام',
+      'urdish': 'Area, road, city ya qareebi landmark',
+    },
+    'locationError': {'en': 'Please enter the accident location.', 'ur': 'براہِ کرم حادثے کا مقام درج کریں۔', 'urdish': 'Accident ki location enter karein.'},
+    's2': {'en': 'When did it happen?', 'ur': 'حادثہ کب پیش آیا؟', 'urdish': 'Accident kab hua?'},
+    's2sub': {'en': 'Provide the date and approximate time.', 'ur': 'تاریخ اور اندازاً وقت بتائیں۔', 'urdish': 'Date aur approximate time batayein.'},
+    'pickDate': {'en': 'Select accident date', 'ur': 'حادثے کی تاریخ منتخب کریں', 'urdish': 'Accident ki date select karein'},
+    'pickTime': {'en': 'Select approximate time', 'ur': 'اندازاً وقت منتخب کریں', 'urdish': 'Approximate time select karein'},
+    's3': {'en': 'Your role and accident type', 'ur': 'آپ کا کردار اور حادثے کی قسم', 'urdish': 'Aap ka role aur accident ki type'},
+    's3sub': {'en': 'Tell us how you were involved.', 'ur': 'بتائیں کہ آپ حادثے میں کس حیثیت سے شامل تھے۔', 'urdish': 'Batayein aap accident mein kis role mein thay.'},
+    'role': {'en': 'Your role', 'ur': 'آپ کا کردار', 'urdish': 'Aap ka role'},
+    'driver': {'en': 'Driver', 'ur': 'ڈرائیور', 'urdish': 'Driver'},
+    'passenger': {'en': 'Passenger', 'ur': 'مسافر', 'urdish': 'Passenger'},
+    'pedestrian': {'en': 'Pedestrian', 'ur': 'پیدل چلنے والا', 'urdish': 'Pedestrian'},
+    'cyclist': {'en': 'Cyclist', 'ur': 'سائیکل سوار', 'urdish': 'Cyclist'},
+    'motorcyclist': {'en': 'Motorcyclist', 'ur': 'موٹر سائیکل سوار', 'urdish': 'Motorcyclist'},
+    'vehicleOwner': {'en': 'Vehicle owner', 'ur': 'گاڑی کا مالک', 'urdish': 'Vehicle owner'},
+    'other': {'en': 'Other', 'ur': 'دیگر', 'urdish': 'Other'},
+    'otherRole': {'en': 'Please specify your role', 'ur': 'براہِ کرم اپنا کردار بتائیں', 'urdish': 'Apna role specify karein'},
+    'accidentType': {'en': 'Accident type', 'ur': 'حادثے کی قسم', 'urdish': 'Accident ki type'},
+    'collision': {'en': 'Vehicle collision', 'ur': 'گاڑیوں کا تصادم', 'urdish': 'Vehicle collision'},
+    'hitRun': {'en': 'Hit and run', 'ur': 'ٹکر مار کر فرار ہونا', 'urdish': 'Hit and run'},
+    'pedestrianAccident': {'en': 'Pedestrian accident', 'ur': 'پیدل چلنے والے کا حادثہ', 'urdish': 'Pedestrian accident'},
+    'motorcycleAccident': {'en': 'Motorcycle accident', 'ur': 'موٹر سائیکل کا حادثہ', 'urdish': 'Motorcycle accident'},
+    's4': {'en': 'Describe the incident', 'ur': 'حادثے کی تفصیل بیان کریں', 'urdish': 'Accident ki details batayein'},
+    's4sub': {
+      'en': 'Include what happened before, during and after the accident.',
+      'ur': 'حادثے سے پہلے، دوران اور بعد میں پیش آنے والے واقعات بیان کریں۔',
+      'urdish': 'Accident se pehle, during aur baad mein kya hua, explain karein.',
+    },
+    'description': {'en': 'Incident description', 'ur': 'حادثے کی تفصیل', 'urdish': 'Incident ki details'},
+    'descriptionHint': {
+      'en': 'Describe the sequence of events, vehicles involved and any other relevant details...',
+      'ur': 'واقعات کی ترتیب، شامل گاڑیوں اور دیگر متعلقہ تفصیلات بیان کریں...',
+      'urdish': 'Events kis order mein huay, kaunsi vehicles involved theen aur baqi relevant details batayein...',
+    },
+    'descriptionError': {'en': 'Please provide at least 15 characters.', 'ur': 'براہِ کرم کم از کم 15 حروف درج کریں۔', 'urdish': 'Kam az kam 15 characters enter karein.'},
+    's5': {'en': 'Impact and injuries', 'ur': 'نقصان اور چوٹیں', 'urdish': 'Damage aur injuries'},
+    's5sub': {'en': 'Select everything that applies.', 'ur': 'جو باتیں لاگو ہوتی ہیں، سب منتخب کریں۔', 'urdish': 'Jo options apply karte hain, un sab ko select karein.'},
+    'injured': {'en': 'Someone was injured', 'ur': 'کسی کو چوٹ آئی', 'urdish': 'Kisi ko injury hui'},
+    'injuredSub': {'en': 'One or more people sustained injuries.', 'ur': 'ایک یا زیادہ افراد زخمی ہوئے۔', 'urdish': 'Ek ya zyada log injured huay.'},
+    'injuryDetails': {'en': 'Injury details', 'ur': 'چوٹوں کی تفصیل', 'urdish': 'Injury ki details'},
+    'injuryHint': {'en': 'Describe injuries and who was affected', 'ur': 'چوٹوں اور متاثرہ افراد کی تفصیل بتائیں', 'urdish': 'Injuries aur affected person ki details batayein'},
+    'fatality': {'en': 'A fatality occurred', 'ur': 'حادثے میں کسی کی موت ہوئی', 'urdish': 'Accident mein kisi ki death hui'},
+    'fatalitySub': {'en': 'Someone died as a result of the incident.', 'ur': 'حادثے کے نتیجے میں کسی شخص کی موت ہوئی۔', 'urdish': 'Is accident ki wajah se kisi person ki death hui.'},
+    'damage': {'en': 'Property or vehicle damage', 'ur': 'گاڑی یا املاک کو نقصان پہنچا', 'urdish': 'Vehicle ya property ko damage hua'},
+    'damageSub': {'en': 'A vehicle or other property was damaged.', 'ur': 'گاڑی یا کسی دوسری املاک کو نقصان پہنچا۔', 'urdish': 'Kisi vehicle ya doosri property ko damage hua.'},
+    's6': {'en': 'Police and medical response', 'ur': 'پولیس اور طبی امداد', 'urdish': 'Police aur medical response'},
+    's6sub': {'en': 'Tell us whether authorities or medical services were involved.', 'ur': 'بتائیں کہ پولیس یا طبی خدمات شامل تھیں یا نہیں۔', 'urdish': 'Batayein police ya medical services involve hui theen ya nahi.'},
+    'police': {'en': 'Police were contacted', 'ur': 'پولیس سے رابطہ کیا گیا', 'urdish': 'Police ko contact kiya gaya'},
+    'policeSub': {'en': 'Police attended or were informed about the accident.', 'ur': 'پولیس موقع پر آئی یا اسے حادثے کی اطلاع دی گئی۔', 'urdish': 'Police site par aayi ya unhein accident ki information di gayi.'},
+    'fir': {'en': 'An FIR was registered', 'ur': 'ایف آئی آر درج ہوئی', 'urdish': 'FIR register hui'},
+    'firSub': {'en': 'A First Information Report was recorded.', 'ur': 'فرسٹ انفارمیشن رپورٹ درج کی گئی۔', 'urdish': 'First Information Report (FIR) record hui.'},
+    'firDetails': {'en': 'FIR number or police station details', 'ur': 'ایف آئی آر نمبر یا تھانے کی تفصیلات', 'urdish': 'FIR number ya police station ki details'},
+    'firHint': {'en': 'Enter only details you are comfortable sharing', 'ur': 'صرف وہ تفصیلات درج کریں جو آپ شیئر کرنا چاہتے ہیں', 'urdish': 'Sirf woh details dein jo aap share karna chahte hain.'},
+    'hospital': {'en': 'Hospital or medical facility was visited', 'ur': 'ہسپتال یا طبی مرکز گئے', 'urdish': 'Hospital ya medical facility visit ki'},
+    'hospitalSub': {'en': 'Someone received medical assessment or treatment.', 'ur': 'کسی شخص کا طبی معائنہ یا علاج ہوا۔', 'urdish': 'Kisi ka medical check-up ya treatment hua.'},
+    'hospitalDetails': {'en': 'Hospital / medical details', 'ur': 'ہسپتال / طبی تفصیلات', 'urdish': 'Hospital / medical details'},
+    's7': {'en': 'Responsibility and immediate safety', 'ur': 'ذمہ داری اور فوری حفاظت', 'urdish': 'Responsibility aur immediate safety'},
+    's7sub': {'en': 'These answers help identify urgent concerns and disputed facts.', 'ur': 'ان جوابات سے فوری خطرات اور اختلافی حقائق کی نشاندہی میں مدد ملتی ہے۔', 'urdish': 'In answers se urgent concerns aur disputed facts identify karne mein madad milegi.'},
+    'disputed': {'en': 'Responsibility is disputed', 'ur': 'ذمہ داری کے بارے میں اختلاف ہے', 'urdish': 'Responsibility par disagreement hai'},
+    'disputedSub': {'en': 'People involved disagree about who caused the accident.', 'ur': 'حادثے میں شامل افراد اس بات سے متفق نہیں کہ حادثے کا سبب کون بنا۔', 'urdish': 'Involved log agree nahi karte ke accident kis ki wajah se hua.'},
+    'danger': {'en': 'There is immediate danger', 'ur': 'فوری خطرہ موجود ہے', 'urdish': 'Abhi immediate danger hai'},
+    'dangerSub': {'en': 'The scene is unsafe or there is an ongoing risk.', 'ur': 'حادثے کی جگہ غیر محفوظ ہے یا خطرہ ابھی بھی موجود ہے۔', 'urdish': 'Accident ki jagah unsafe hai ya abhi bhi risk mojood hai.'},
+    'medicalHelp': {'en': 'Medical help is still needed', 'ur': 'ابھی بھی طبی مدد درکار ہے', 'urdish': 'Abhi bhi medical help chahiye'},
+    'medicalHelpSub': {'en': 'Someone needs urgent medical attention.', 'ur': 'کسی کو فوری طبی امداد کی ضرورت ہے۔', 'urdish': 'Kisi ko urgent medical attention ki zaroorat hai.'},
+    'emergency': {
+      'en': 'If anyone is in immediate danger or needs urgent medical attention, contact local emergency services first. LawTalks is an information tool, not an emergency service or a substitute for a lawyer.',
+      'ur': 'اگر کسی کو فوری خطرہ ہے یا فوری طبی امداد کی ضرورت ہے تو پہلے مقامی ایمرجنسی سروسز سے رابطہ کریں۔ LawTalks معلومات فراہم کرنے کا ذریعہ ہے، ایمرجنسی سروس یا وکیل کا متبادل نہیں۔',
+      'urdish': 'Agar kisi ko immediate danger hai ya urgent medical attention chahiye, pehle local emergency services ko contact karein. LawTalks sirf information tool hai; emergency service ya lawyer ka substitute nahi.',
+    },
+    'review': {'en': 'Review incident details', 'ur': 'حادثے کی تفصیلات کا جائزہ لیں', 'urdish': 'Incident details review karein'},
+    'completeRequired': {
+      'en': 'Please complete the jurisdiction, role, accident type, date and time.',
+      'ur': 'براہِ کرم دائرہ اختیار، کردار، حادثے کی قسم، تاریخ اور وقت مکمل کریں۔',
+      'urdish': 'Jurisdiction, role, accident type, date aur time complete karein.',
+    },
+    'captured': {'en': 'Assessment details captured', 'ur': 'حادثے کی معلومات درج ہو گئیں', 'urdish': 'Assessment ki details record ho gayi hain'},
+    'capturedBody': {
+      'en': 'Your form is complete. Backend saving and AI legal research will be connected in the next development stage. No legal conclusion has been generated yet.',
+      'ur': 'آپ کا فارم مکمل ہے۔ بیک اینڈ میں معلومات محفوظ کرنے اور AI قانونی تحقیق کو اگلے مرحلے میں منسلک کیا جائے گا۔ ابھی کوئی قانونی نتیجہ تیار نہیں کیا گیا۔',
+      'urdish': 'Aap ka form complete hai. Backend saving aur AI legal research next development stage mein connect hogi. Abhi koi legal conclusion generate nahi hua.',
+    },
+    'continue': {'en': 'Continue', 'ur': 'جاری رکھیں', 'urdish': 'Continue'},
+    'validated': {'en': 'Form validation completed.', 'ur': 'فارم کی جانچ مکمل ہو گئی۔', 'urdish': 'Form validation complete ho gayi.'},
+    'notSubmitted': {
+      'en': 'Your information is not submitted to a server in this prototype.',
+      'ur': 'اس ابتدائی نمونے میں آپ کی معلومات کسی سرور پر جمع نہیں کی جاتیں۔',
+      'urdish': 'Is prototype mein aap ki information kisi server par submit nahi hoti.',
+    },
+  };
+
+  String _t(String key) => _copy[key]?[_language] ?? _copy[key]?['en'] ?? key;
 
   String _dateLabel() {
-    if (_accidentDate == null) return 'Select accident date';
+    if (_accidentDate == null) return _t('pickDate');
     return '${_accidentDate!.day.toString().padLeft(2, '0')}/'
         '${_accidentDate!.month.toString().padLeft(2, '0')}/'
         '${_accidentDate!.year}';
   }
 
   String _timeLabel() {
-    if (_accidentTime == null) return 'Select approximate time';
+    if (_accidentTime == null) return _t('pickTime');
     return _accidentTime!.format(context);
   }
 
@@ -602,27 +726,26 @@ class _IncidentAssessmentPageState extends State<IncidentAssessmentPage> {
     if (_jurisdiction == null || _role == null || _accidentType == null ||
         _accidentDate == null || _accidentTime == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please complete the jurisdiction, role, accident type, date and time.'),
-        ),
+        SnackBar(content: Text(_t('completeRequired'))),
       );
       return;
     }
     setState(() => _submitted = true);
     showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: navy,
-        title: const Text('Assessment details captured'),
-        content: const Text(
-          'Your form is complete. Backend saving and AI legal research will be connected in the next development stage. No legal conclusion has been generated yet.',
+      builder: (dialogContext) => Directionality(
+        textDirection: _language == 'ur' ? TextDirection.rtl : TextDirection.ltr,
+        child: AlertDialog(
+          backgroundColor: navy,
+          title: Text(_t('captured')),
+          content: Text(_t('capturedBody')),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(_t('continue')),
+            ),
+          ],
         ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Continue'),
-          ),
-        ],
       ),
     );
   }
@@ -641,25 +764,14 @@ class _IncidentAssessmentPageState extends State<IncidentAssessmentPage> {
               color: peach,
               borderRadius: BorderRadius.circular(11),
             ),
-            child: Text(
-              number,
-              style: const TextStyle(color: ink, fontWeight: FontWeight.w900, fontSize: 15),
-            ),
+            child: Text(number, style: const TextStyle(color: ink, fontWeight: FontWeight.w900, fontSize: 15)),
           ),
           const SizedBox(width: 13),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontFamily: 'cursive',
-                    color: ivory,
-                    fontSize: 23,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+                Text(title, style: const TextStyle(fontFamily: 'cursive', color: ivory, fontSize: 23, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 3),
                 Text(subtitle, style: const TextStyle(color: muted, fontSize: 12)),
               ],
@@ -689,7 +801,7 @@ class _IncidentAssessmentPageState extends State<IncidentAssessmentPage> {
             return ChoiceChip(
               label: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                child: Text(option, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                child: Text(_t(option), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
               ),
               selected: selected,
               onSelected: (_) => onChanged(option),
@@ -723,8 +835,8 @@ class _IncidentAssessmentPageState extends State<IncidentAssessmentPage> {
         onChanged: onChanged,
         activeThumbColor: peach,
         contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 4),
-        title: Text(title, style: const TextStyle(color: ivory, fontSize: 14, fontWeight: FontWeight.w600)),
-        subtitle: Text(subtitle, style: const TextStyle(color: muted, fontSize: 11)),
+        title: Text(_t(title), style: const TextStyle(color: ivory, fontSize: 14, fontWeight: FontWeight.w600)),
+        subtitle: Text(_t(subtitle), style: const TextStyle(color: muted, fontSize: 11)),
       ),
     );
   }
@@ -740,9 +852,24 @@ class _IncidentAssessmentPageState extends State<IncidentAssessmentPage> {
       controller: controller,
       maxLines: maxLines,
       validator: validator,
+      textDirection: _language == 'ur' ? TextDirection.rtl : TextDirection.ltr,
       style: const TextStyle(color: ivory, fontSize: 14),
-      decoration: InputDecoration(labelText: label, hintText: hint),
+      decoration: InputDecoration(
+        labelText: _t(label),
+        hintText: hint == null ? null : _t(hint),
+      ),
     );
+  }
+
+  @override
+  void dispose() {
+    _location.dispose();
+    _description.dispose();
+    _injuryDetails.dispose();
+    _policeDetails.dispose();
+    _hospitalDetails.dispose();
+    _otherRole.dispose();
+    super.dispose();
   }
 
   @override
@@ -750,282 +877,213 @@ class _IncidentAssessmentPageState extends State<IncidentAssessmentPage> {
     final width = MediaQuery.sizeOf(context).width;
     final compact = width < 760;
     final contentWidth = width < 900 ? width : 820.0;
+    final rtl = _language == 'ur';
 
-    return Scaffold(
-      backgroundColor: ink,
-      appBar: AppBar(
+    return Directionality(
+      textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+      child: Scaffold(
         backgroundColor: ink,
-        foregroundColor: ivory,
-        elevation: 0,
-        titleSpacing: compact ? 12 : 30,
-        title: const Row(
-          children: [
-            Icon(Icons.balance_rounded, color: peach, size: 25),
-            SizedBox(width: 9),
-            Text('LawTalks', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 19)),
+        appBar: AppBar(
+          backgroundColor: ink,
+          foregroundColor: ivory,
+          elevation: 0,
+          titleSpacing: compact ? 12 : 30,
+          title: const Row(
+            children: [
+              Icon(Icons.balance_rounded, color: peach, size: 25),
+              SizedBox(width: 9),
+              Text('LawTalks', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 19)),
+            ],
+          ),
+          actions: [
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 14),
+              child: TextButton.icon(
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.arrow_back_rounded, size: 19),
+                label: Text(_t('home'), style: const TextStyle(fontSize: 14)),
+              ),
+            ),
           ],
         ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 14),
-            child: TextButton.icon(
-              onPressed: () => Navigator.pop(context),
-              icon: const Icon(Icons.arrow_back_rounded, size: 19),
-              label: const Text('Home', style: TextStyle(fontSize: 14)),
-            ),
-          ),
-        ],
-      ),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(compact ? 17 : 28, 22, compact ? 17 : 28, 50),
-          child: SizedBox(
-            width: contentWidth,
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: navy,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: border),
+        body: Center(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(compact ? 17 : 28, 22, compact ? 17 : 28, 50),
+            child: SizedBox(
+              width: contentWidth,
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: navy,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: border),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(_t('step'), style: const TextStyle(color: peach, fontSize: 11, letterSpacing: 1.7, fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 12),
+                          Text(_t('introTitle'), style: const TextStyle(fontFamily: 'cursive', color: ivory, fontSize: 34, fontWeight: FontWeight.w700)),
+                          const SizedBox(height: 8),
+                          Text(_t('introBody'), style: const TextStyle(color: muted, fontSize: 14, height: 1.6)),
+                          const SizedBox(height: 20),
+                          _choiceGroup(
+                            label: _t('language'),
+                            options: const ['en', 'ur', 'urdish'],
+                            value: _language,
+                            onChanged: (v) => setState(() {
+                              if (v != null) _language = v;
+                            }),
+                          ),
+                        ],
+                      ),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+
+                    _sectionTitle('01', _t('s1'), _t('s1sub')),
+                    DropdownButtonFormField<String>(
+                      initialValue: _jurisdiction,
+                      decoration: InputDecoration(labelText: _t('jurisdiction')),
+                      items: [
+                        DropdownMenuItem(value: 'Punjab', child: Text(_t('punjab'))),
+                        DropdownMenuItem(value: 'Islamabad', child: Text(_t('islamabad'))),
+                      ],
+                      onChanged: (value) => setState(() => _jurisdiction = value),
+                    ),
+                    const SizedBox(height: 14),
+                    _textField(
+                      _location, 'location', hint: 'locationHint',
+                      validator: (v) => v == null || v.trim().isEmpty ? _t('locationError') : null,
+                    ),
+
+                    _sectionTitle('02', _t('s2'), _t('s2sub')),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
                       children: [
-                        const Text('STEP 1  /  INCIDENT INTAKE',
-                            style: TextStyle(color: peach, fontSize: 11, letterSpacing: 1.7, fontWeight: FontWeight.w800)),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'Tell us what happened.',
-                          style: TextStyle(fontFamily: 'cursive', color: ivory, fontSize: 34, fontWeight: FontWeight.w700),
+                        OutlinedButton.icon(
+                          onPressed: _pickDate,
+                          icon: const Icon(Icons.calendar_month_rounded),
+                          label: Text(_dateLabel()),
+                          style: OutlinedButton.styleFrom(foregroundColor: ivory, side: const BorderSide(color: border), minimumSize: const Size(210, 52), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14)),
                         ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'Share the details of the road accident. This information will help prepare relevant legal research.',
-                          style: TextStyle(color: muted, fontSize: 14, height: 1.6),
-                        ),
-                        const SizedBox(height: 20),
-                        _choiceGroup(
-                          label: 'Choose language / زبان منتخب کریں',
-                          options: const ['English', 'اردو'],
-                          value: _language == 'English' ? 'English' : 'اردو',
-                          onChanged: (v) => setState(() => _language = v == 'اردو' ? 'Urdu' : 'English'),
+                        OutlinedButton.icon(
+                          onPressed: _pickTime,
+                          icon: const Icon(Icons.schedule_rounded),
+                          label: Text(_timeLabel()),
+                          style: OutlinedButton.styleFrom(foregroundColor: ivory, side: const BorderSide(color: border), minimumSize: const Size(210, 52), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14)),
                         ),
                       ],
                     ),
-                  ),
 
-                  _sectionTitle('01', 'Where did it happen?', 'Select the legal jurisdiction and provide the location.'),
-                  DropdownButtonFormField<String>(
-                    initialValue: _jurisdiction,
-                    decoration: const InputDecoration(labelText: 'Jurisdiction'),
-                    items: const [
-                      DropdownMenuItem(value: 'Punjab', child: Text('Punjab, Pakistan')),
-                      DropdownMenuItem(value: 'Islamabad', child: Text('Islamabad Capital Territory')),
-                    ],
-                    onChanged: (value) => setState(() => _jurisdiction = value),
-                  ),
-                  const SizedBox(height: 14),
-                  _textField(_location, 'Accident location', hint: 'Area, road, city or nearest landmark',
-                      validator: (v) => v == null || v.trim().isEmpty ? 'Please enter the accident location.' : null),
-
-                  _sectionTitle('02', 'When did it happen?', 'Provide the date and approximate time.'),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 12,
-                    children: [
-                      OutlinedButton.icon(
-                        onPressed: _pickDate,
-                        icon: const Icon(Icons.calendar_month_rounded),
-                        label: Text(_dateLabel()),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: ivory,
-                          side: const BorderSide(color: border),
-                          minimumSize: const Size(210, 52),
-                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                        ),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: _pickTime,
-                        icon: const Icon(Icons.schedule_rounded),
-                        label: Text(_timeLabel()),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: ivory,
-                          side: const BorderSide(color: border),
-                          minimumSize: const Size(210, 52),
-                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  _sectionTitle('03', 'Your role and accident type', 'Tell us how you were involved.'),
-                  _choiceGroup(
-                    label: 'Your role',
-                    options: const ['Driver', 'Passenger', 'Pedestrian', 'Cyclist', 'Motorcyclist', 'Vehicle owner', 'Other'],
-                    value: _role,
-                    onChanged: (v) => setState(() => _role = v),
-                  ),
-                  if (_role == 'Other') ...[
-                    const SizedBox(height: 13),
-                    _textField(_otherRole, 'Please specify your role'),
-                  ],
-                  const SizedBox(height: 20),
-                  _choiceGroup(
-                    label: 'Accident type',
-                    options: const ['Vehicle collision', 'Hit and run', 'Pedestrian accident', 'Motorcycle accident', 'Other'],
-                    value: _accidentType,
-                    onChanged: (v) => setState(() => _accidentType = v),
-                  ),
-
-                  _sectionTitle('04', 'Describe the incident', 'Include what happened before, during and after the accident.'),
-                  _textField(
-                    _description,
-                    'Incident description',
-                    hint: 'Describe the sequence of events, vehicles involved and any other relevant details...',
-                    maxLines: 5,
-                    validator: (v) => v == null || v.trim().length < 15
-                        ? 'Please provide at least 15 characters.'
-                        : null,
-                  ),
-
-                  _sectionTitle('05', 'Impact and injuries', 'Select everything that applies.'),
-                  _toggleTile(
-                    title: 'Someone was injured',
-                    subtitle: 'One or more people sustained injuries.',
-                    value: _hasInjuries,
-                    onChanged: (v) => setState(() => _hasInjuries = v),
-                  ),
-                  if (_hasInjuries) ...[
-                    const SizedBox(height: 8),
-                    _textField(_injuryDetails, 'Injury details', hint: 'Describe injuries and who was affected', maxLines: 3),
-                    const SizedBox(height: 12),
-                  ],
-                  _toggleTile(
-                    title: 'A fatality occurred',
-                    subtitle: 'Someone died as a result of the incident.',
-                    value: _hasDeath,
-                    onChanged: (v) => setState(() => _hasDeath = v),
-                  ),
-                  _toggleTile(
-                    title: 'Property or vehicle damage',
-                    subtitle: 'A vehicle or other property was damaged.',
-                    value: _propertyDamage,
-                    onChanged: (v) => setState(() => _propertyDamage = v),
-                  ),
-
-                  _sectionTitle('06', 'Police and medical response', 'Tell us whether authorities or medical services were involved.'),
-                  _toggleTile(
-                    title: 'Police were contacted',
-                    subtitle: 'Police attended or were informed about the accident.',
-                    value: _policeContacted,
-                    onChanged: (v) => setState(() => _policeContacted = v),
-                  ),
-                  if (_policeContacted) ...[
-                    _toggleTile(
-                      title: 'An FIR was registered',
-                      subtitle: 'A First Information Report was recorded.',
-                      value: _firRegistered,
-                      onChanged: (v) => setState(() => _firRegistered = v),
+                    _sectionTitle('03', _t('s3'), _t('s3sub')),
+                    _choiceGroup(
+                      label: _t('role'),
+                      options: const ['driver', 'passenger', 'pedestrian', 'cyclist', 'motorcyclist', 'vehicleOwner', 'other'],
+                      value: _role,
+                      onChanged: (v) => setState(() => _role = v),
                     ),
-                    if (_firRegistered) ...[
+                    if (_role == 'other') ...[
+                      const SizedBox(height: 13),
+                      _textField(_otherRole, 'otherRole'),
+                    ],
+                    const SizedBox(height: 20),
+                    _choiceGroup(
+                      label: _t('accidentType'),
+                      options: const ['collision', 'hitRun', 'pedestrianAccident', 'motorcycleAccident', 'other'],
+                      value: _accidentType,
+                      onChanged: (v) => setState(() => _accidentType = v),
+                    ),
+
+                    _sectionTitle('04', _t('s4'), _t('s4sub')),
+                    _textField(
+                      _description, 'description', hint: 'descriptionHint', maxLines: 5,
+                      validator: (v) => v == null || v.trim().length < 15 ? _t('descriptionError') : null,
+                    ),
+
+                    _sectionTitle('05', _t('s5'), _t('s5sub')),
+                    _toggleTile(title: 'injured', subtitle: 'injuredSub', value: _hasInjuries, onChanged: (v) => setState(() => _hasInjuries = v)),
+                    if (_hasInjuries) ...[
                       const SizedBox(height: 8),
-                      _textField(_policeDetails, 'FIR number or police station details',
-                          hint: 'Enter only details you are comfortable sharing'),
+                      _textField(_injuryDetails, 'injuryDetails', hint: 'injuryHint', maxLines: 3),
                       const SizedBox(height: 12),
                     ],
-                  ],
-                  _toggleTile(
-                    title: 'Hospital or medical facility was visited',
-                    subtitle: 'Someone received medical assessment or treatment.',
-                    value: _hospitalVisited,
-                    onChanged: (v) => setState(() => _hospitalVisited = v),
-                  ),
-                  if (_hospitalVisited) ...[
-                    const SizedBox(height: 8),
-                    _textField(_hospitalDetails, 'Hospital / medical details', maxLines: 2),
-                    const SizedBox(height: 12),
-                  ],
+                    _toggleTile(title: 'fatality', subtitle: 'fatalitySub', value: _hasDeath, onChanged: (v) => setState(() => _hasDeath = v)),
+                    _toggleTile(title: 'damage', subtitle: 'damageSub', value: _propertyDamage, onChanged: (v) => setState(() => _propertyDamage = v)),
 
-                  _sectionTitle('07', 'Responsibility and immediate safety', 'These answers help identify urgent concerns and disputed facts.'),
-                  _toggleTile(
-                    title: 'Responsibility is disputed',
-                    subtitle: 'People involved disagree about who caused the accident.',
-                    value: _responsibilityDisputed,
-                    onChanged: (v) => setState(() => _responsibilityDisputed = v),
-                  ),
-                  _toggleTile(
-                    title: 'There is immediate danger',
-                    subtitle: 'The scene is unsafe or there is an ongoing risk.',
-                    value: _immediateDanger,
-                    onChanged: (v) => setState(() => _immediateDanger = v),
-                  ),
-                  _toggleTile(
-                    title: 'Medical help is still needed',
-                    subtitle: 'Someone needs urgent medical attention.',
-                    value: _medicalHelpNeeded,
-                    onChanged: (v) => setState(() => _medicalHelpNeeded = v),
-                  ),
-
-                  const SizedBox(height: 22),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(17),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF241F25),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFF795A51)),
-                    ),
-                    child: const Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(Icons.info_outline_rounded, color: peach, size: 22),
-                        SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            'If anyone is in immediate danger or needs urgent medical attention, contact local emergency services first. LawTalks is an information tool, not an emergency service or a substitute for a lawyer.',
-                            style: TextStyle(color: ivory, fontSize: 12, height: 1.6),
-                          ),
-                        ),
+                    _sectionTitle('06', _t('s6'), _t('s6sub')),
+                    _toggleTile(title: 'police', subtitle: 'policeSub', value: _policeContacted, onChanged: (v) => setState(() => _policeContacted = v)),
+                    if (_policeContacted) ...[
+                      _toggleTile(title: 'fir', subtitle: 'firSub', value: _firRegistered, onChanged: (v) => setState(() => _firRegistered = v)),
+                      if (_firRegistered) ...[
+                        const SizedBox(height: 8),
+                        _textField(_policeDetails, 'firDetails', hint: 'firHint'),
+                        const SizedBox(height: 12),
                       ],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: _submit,
-                      icon: const Icon(Icons.arrow_forward_rounded, size: 21),
-                      label: const Text('Review incident details'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: peach,
-                        foregroundColor: ink,
-                        minimumSize: const Size(double.infinity, 58),
-                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 17),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
-                        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                    ],
+                    _toggleTile(title: 'hospital', subtitle: 'hospitalSub', value: _hospitalVisited, onChanged: (v) => setState(() => _hospitalVisited = v)),
+                    if (_hospitalVisited) ...[
+                      const SizedBox(height: 8),
+                      _textField(_hospitalDetails, 'hospitalDetails', maxLines: 2),
+                      const SizedBox(height: 12),
+                    ],
+
+                    _sectionTitle('07', _t('s7'), _t('s7sub')),
+                    _toggleTile(title: 'disputed', subtitle: 'disputedSub', value: _responsibilityDisputed, onChanged: (v) => setState(() => _responsibilityDisputed = v)),
+                    _toggleTile(title: 'danger', subtitle: 'dangerSub', value: _immediateDanger, onChanged: (v) => setState(() => _immediateDanger = v)),
+                    _toggleTile(title: 'medicalHelp', subtitle: 'medicalHelpSub', value: _medicalHelpNeeded, onChanged: (v) => setState(() => _medicalHelpNeeded = v)),
+
+                    const SizedBox(height: 22),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(17),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF241F25),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFF795A51)),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.info_outline_rounded, color: peach, size: 22),
+                          const SizedBox(width: 12),
+                          Expanded(child: Text(_t('emergency'), style: const TextStyle(color: ivory, fontSize: 12, height: 1.6))),
+                        ],
                       ),
                     ),
-                  ),
-                  if (_submitted)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 12),
-                      child: Text('Form validation completed.', style: TextStyle(color: peach)),
+                    const SizedBox(height: 24),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: _submit,
+                        icon: const Icon(Icons.arrow_forward_rounded, size: 21),
+                        label: Text(_t('review')),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: peach,
+                          foregroundColor: ink,
+                          minimumSize: const Size(double.infinity, 58),
+                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 17),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                        ),
+                      ),
                     ),
-                  const SizedBox(height: 14),
-                  const Center(
-                    child: Text(
-                      'Your information is not submitted to a server in this prototype.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: muted, fontSize: 11),
+                    if (_submitted)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Text(_t('validated'), style: const TextStyle(color: peach)),
+                      ),
+                    const SizedBox(height: 14),
+                    Center(
+                      child: Text(_t('notSubmitted'), textAlign: TextAlign.center, style: const TextStyle(color: muted, fontSize: 11)),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -1034,6 +1092,7 @@ class _IncidentAssessmentPageState extends State<IncidentAssessmentPage> {
     );
   }
 }
+
 
 class _Footer extends StatelessWidget {
   const _Footer();
