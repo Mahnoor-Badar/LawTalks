@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:http/http.dart' as http;
 
 const Color ink = Color(0xFF080D18);
 const Color navy = Color(0xFF14294A);
@@ -530,6 +532,22 @@ class IncidentAssessmentPage extends StatefulWidget {
 }
 
 class _IncidentAssessmentPageState extends State<IncidentAssessmentPage> {
+    // Automatically targets port 8000 in GitHub Codespaces.
+  String get _apiBaseUrl {
+    final uri = Uri.base;
+
+    if (uri.host.contains('-8080.app.github.dev')) {
+      final backendHost = uri.host.replaceFirst(
+        '-8080.app.github.dev',
+        '-8000.app.github.dev',
+      );
+      return '${uri.scheme}://$backendHost';
+    }
+
+    return '${uri.scheme}://${uri.host}:8000';
+  }
+
+  bool _isSubmitting = false;
   final _formKey = GlobalKey<FormState>();
   final _location = TextEditingController();
   final _description = TextEditingController();
@@ -675,16 +693,30 @@ class _IncidentAssessmentPageState extends State<IncidentAssessmentPage> {
     },
     'captured': {'en': 'Assessment details captured', 'ur': 'حادثے کی معلومات درج ہو گئیں', 'urdish': 'Assessment ki details record ho gayi hain'},
     'capturedBody': {
-      'en': 'Your form is complete. Backend saving and AI legal research will be connected in the next development stage. No legal conclusion has been generated yet.',
-      'ur': 'آپ کا فارم مکمل ہے۔ بیک اینڈ میں معلومات محفوظ کرنے اور AI قانونی تحقیق کو اگلے مرحلے میں منسلک کیا جائے گا۔ ابھی کوئی قانونی نتیجہ تیار نہیں کیا گیا۔',
-      'urdish': 'Aap ka form complete hai. Backend saving aur AI legal research next development stage mein connect hogi. Abhi koi legal conclusion generate nahi hua.',
+      'en': 'Your incident information was successfully received by the LawTalks backend. It has not yet been saved permanently or processed by the AI legal research system.',
+      'ur': 'آپ کی حادثے کی معلومات LawTalks بیک اینڈ کو موصول ہو گئی ہیں۔ ابھی یہ مستقل طور پر محفوظ نہیں ہوئیں اور نہ ہی AI قانونی تحقیق کے ذریعے ان کا تجزیہ کیا گیا ہے۔',
+      'urdish': 'Aap ki incident information LawTalks backend ko successfully receive ho gayi hai. Abhi data permanently save nahi hua aur AI legal research ne process nahi kiya.',
     },
     'continue': {'en': 'Continue', 'ur': 'جاری رکھیں', 'urdish': 'Continue'},
-    'validated': {'en': 'Form validation completed.', 'ur': 'فارم کی جانچ مکمل ہو گئی۔', 'urdish': 'Form validation complete ho gayi.'},
-    'notSubmitted': {
-      'en': 'Your information is not submitted to a server in this prototype.',
-      'ur': 'اس ابتدائی نمونے میں آپ کی معلومات کسی سرور پر جمع نہیں کی جاتیں۔',
-      'urdish': 'Is prototype mein aap ki information kisi server par submit nahi hoti.',
+    'validated': {
+      'en': 'Information successfully received by the backend.',
+      'ur': 'معلومات بیک اینڈ کو کامیابی سے موصول ہو گئیں۔',
+      'urdish': 'Information backend ko successfully receive ho gayi.',
+    },
+    'submitting': {
+      'en': 'Submitting...',
+      'ur': 'جمع ہو رہا ہے...',
+      'urdish': 'Submit ho raha hai...',
+    },
+   'notSubmitted': {
+      'en': 'Your information will be sent to the LawTalks backend when you submit this form.',
+      'ur': 'فارم جمع کروانے پر آپ کی معلومات LawTalks بیک اینڈ کو بھیجی جائیں گی۔',
+      'urdish': 'Form submit karne par aap ki information LawTalks backend ko send hogi.',
+    },
+    'apiError': {
+      'en': 'Could not submit your information. Please check your connection and try again.',
+      'ur': 'آپ کی معلومات جمع نہیں ہو سکیں۔ اپنا انٹرنیٹ کنکشن چیک کریں اور دوبارہ کوشش کریں۔',
+      'urdish': 'Information submit nahi ho saki. Internet connection check karein aur dobara try karein.',
     },
   };
 
@@ -720,34 +752,149 @@ class _IncidentAssessmentPageState extends State<IncidentAssessmentPage> {
     if (picked != null) setState(() => _accidentTime = picked);
   }
 
-  void _submit() {
+    Future<void> _submit() async {
+    if (_isSubmitting) return;
+
     setState(() => _submitted = false);
+
     if (!_formKey.currentState!.validate()) return;
-    if (_jurisdiction == null || _role == null || _accidentType == null ||
-        _accidentDate == null || _accidentTime == null) {
+
+    if (_jurisdiction == null ||
+        _role == null ||
+        _accidentType == null ||
+        _accidentDate == null ||
+        _accidentTime == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(_t('completeRequired'))),
       );
       return;
     }
-    setState(() => _submitted = true);
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => Directionality(
-        textDirection: _language == 'ur' ? TextDirection.rtl : TextDirection.ltr,
-        child: AlertDialog(
-          backgroundColor: navy,
-          title: Text(_t('captured')),
-          content: Text(_t('capturedBody')),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text(_t('continue')),
+
+    setState(() => _isSubmitting = true);
+
+    final roleLabels = {
+      'driver': 'Driver',
+      'passenger': 'Passenger',
+      'pedestrian': 'Pedestrian',
+      'cyclist': 'Cyclist',
+      'motorcyclist': 'Motorcyclist',
+      'vehicleOwner': 'Vehicle owner',
+    };
+
+    final accidentLabels = {
+      'collision': 'Vehicle collision',
+      'hitRun': 'Hit and run',
+      'pedestrianAccident': 'Pedestrian accident',
+      'motorcycleAccident': 'Motorcycle accident',
+      'other': 'Other',
+    };
+
+    final incidentData = {
+      'jurisdiction': _jurisdiction == 'Islamabad'
+          ? 'Islamabad Capital Territory'
+          : 'Punjab',
+
+      'location': _location.text.trim(),
+
+      'incident_date':
+          _accidentDate!.toIso8601String().split('T').first,
+
+      'incident_time':
+          '${_accidentTime!.hour.toString().padLeft(2, '0')}:'
+          '${_accidentTime!.minute.toString().padLeft(2, '0')}',
+
+      'role': _role == 'other'
+          ? (_otherRole.text.trim().isEmpty
+              ? 'Other'
+              : 'Other: ${_otherRole.text.trim()}')
+          : roleLabels[_role] ?? _role,
+
+      'other_role': _role == 'other'
+          ? _otherRole.text.trim()
+          : null,
+
+      'accident_type': accidentLabels[_accidentType] ?? _accidentType,
+
+      'description': _description.text.trim(),
+
+      'injured': _hasInjuries,
+      'injury_details':
+          _hasInjuries ? _injuryDetails.text.trim() : null,
+
+      'fatality': _hasDeath,
+      'property_damage': _propertyDamage,
+
+      'police_contacted': _policeContacted,
+      'fir_registered': _firRegistered,
+      'fir_details':
+          _firRegistered ? _policeDetails.text.trim() : null,
+
+      'hospital_visited': _hospitalVisited,
+      'hospital_details':
+          _hospitalVisited ? _hospitalDetails.text.trim() : null,
+
+      'responsibility_disputed': _responsibilityDisputed,
+      'immediate_danger': _immediateDanger,
+      'medical_help_needed': _medicalHelpNeeded,
+
+      'language': _language,
+    };
+
+    try {
+      debugPrint('LawTalks API URL: $_apiBaseUrl');
+      final response = await http
+          .post(
+            Uri.parse('$_apiBaseUrl/api/incidents'),
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode(incidentData),
+          )
+          .timeout(const Duration(seconds: 30));
+          debugPrint('API response: ${response.statusCode}');
+            debugPrint('API body: ${response.body}');
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200) {
+        setState(() => _submitted = true);
+
+        showDialog<void>(
+          context: context,
+          builder: (dialogContext) => Directionality(
+            textDirection:
+                _language == 'ur' ? TextDirection.rtl : TextDirection.ltr,
+            child: AlertDialog(
+              backgroundColor: navy,
+              title: Text(_t('captured')),
+              content: Text(_t('capturedBody')),
+              actions: [
+                FilledButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: Text(_t('continue')),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
-    );
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(_t('apiError'))),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_t('apiError'))),
+      );
+
+      debugPrint('LawTalks API submission error: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
   }
 
   Widget _sectionTitle(String number, String title, String subtitle) {
@@ -1060,9 +1207,18 @@ class _IncidentAssessmentPageState extends State<IncidentAssessmentPage> {
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton.icon(
-                        onPressed: _submit,
-                        icon: const Icon(Icons.arrow_forward_rounded, size: 21),
-                        label: Text(_t('review')),
+                       onPressed: _isSubmitting ? null : _submit,
+                       icon: _isSubmitting
+                        ? const SizedBox(
+                         width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: ink,
+                          ),
+                        )
+                          : const Icon(Icons.arrow_forward_rounded, size: 21),
+                        label: Text(_isSubmitting ? _t('submitting') : _t('review')),
                         style: FilledButton.styleFrom(
                           backgroundColor: peach,
                           foregroundColor: ink,
