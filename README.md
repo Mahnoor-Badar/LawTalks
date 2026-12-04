@@ -232,7 +232,7 @@ Features should be considered complete only after end-to-end testing.
 
 ## Contributors
 
-Developed as a collaborative student project.
+Developed as a solo developer project.
 
 **Repository:** [Mahnoor-Badar/LawTalks](https://github.com/Mahnoor-Badar/LawTalks)
 
