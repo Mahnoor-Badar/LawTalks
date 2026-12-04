@@ -66,6 +66,12 @@ class HomePage extends StatelessWidget {
     );
   }
 
+  void _openChat(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const ChatPage()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -79,6 +85,7 @@ class HomePage extends StatelessWidget {
                 _HeroSection(
                   compact: compact,
                   onStart: () => _openAssessment(context),
+                  onChat: () => _openChat(context),
                 ),
                 _FeaturesSection(compact: compact),
                 const _Footer(),
@@ -94,7 +101,13 @@ class HomePage extends StatelessWidget {
 class _HeroSection extends StatelessWidget {
   final bool compact;
   final VoidCallback onStart;
-  const _HeroSection({required this.compact, required this.onStart});
+  final VoidCallback onChat;
+
+  const _HeroSection({
+    required this.compact,
+    required this.onStart,
+    required this.onChat,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -152,7 +165,7 @@ class _HeroSection extends StatelessWidget {
                     const Spacer(),
                     SizedBox(
                       width: compact ? 420 : 520,
-                      child: _HeroCopy(onStart: onStart),
+                      child: _HeroCopy(onStart: onStart, onChat: onChat),
                     ),
                     const Spacer(),
                     const Text(
@@ -249,7 +262,12 @@ class _HeaderLink extends StatelessWidget {
 
 class _HeroCopy extends StatelessWidget {
   final VoidCallback onStart;
-  const _HeroCopy({required this.onStart});
+  final VoidCallback onChat;
+
+  const _HeroCopy({
+    required this.onStart,
+    required this.onChat,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -303,7 +321,7 @@ class _HeroCopy extends StatelessWidget {
               child: const Text('Start incident assessment'),
             ),
             OutlinedButton(
-              onPressed: () {},
+              onPressed: onChat,
               style: OutlinedButton.styleFrom(
                 foregroundColor: ivory,
                 side: const BorderSide(color: Color(0xFF9AA7B8)),
@@ -312,7 +330,7 @@ class _HeroCopy extends StatelessWidget {
                 shape: const StadiumBorder(),
                 textStyle: const TextStyle(fontSize: 13),
               ),
-              child: const Text('Explore features'),
+              child: const Text('Ask LawTalks'),
             ),
           ],
         ),
@@ -1253,6 +1271,316 @@ class _IncidentAssessmentPageState extends State<IncidentAssessmentPage> {
   }
 }
 
+class ChatPage extends StatefulWidget {
+  const ChatPage({super.key});
+
+  @override
+  State<ChatPage> createState() => _ChatPageState();
+}
+
+class _ChatPageState extends State<ChatPage> {
+  final TextEditingController _messageController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+
+  final List<Map<String, String>> _messages = [];
+
+  String? _sessionId;
+  bool _isSending = false;
+
+  String get _apiBaseUrl {
+    final uri = Uri.base;
+
+    if (uri.host.contains('-8080.app.github.dev')) {
+      final backendHost = uri.host.replaceFirst(
+        '-8080.app.github.dev',
+        '-8000.app.github.dev',
+      );
+      return '${uri.scheme}://$backendHost';
+    }
+
+    return '${uri.scheme}://${uri.host}:8000';
+  }
+void _openQuestionnaire() {
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => const IncidentAssessmentPage(),
+    ),
+  );
+}
+bool _requestsIncidentReport(String message) {
+  final text = message.toLowerCase();
+
+  const keywords = [
+    'report an accident',
+    'report accident',
+    'report my accident',
+    'submit an incident',
+    'submit incident',
+    'submit accident',
+    'file an incident',
+    'file a report',
+    'incident report',
+    'accident report',
+    'want to report',
+    'need to report',
+  ];
+
+  return keywords.any(text.contains);
+}
+  Future<void> _sendMessage() async {
+    final message = _messageController.text.trim();
+
+    if (message.isEmpty || _isSending) return;
+
+    setState(() {
+      _messages.add({'role': 'user', 'text': message});
+      _isSending = true;
+    });
+
+    _messageController.clear();
+    _scrollToBottom();
+
+    try {
+      
+  debugPrint('CHAT API URL: $_apiBaseUrl/api/chat');
+
+  final response = await http.post(
+        Uri.parse('$_apiBaseUrl/api/chat'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'message': message,
+          if (_sessionId != null) 'session_id': _sessionId,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+
+        if (!mounted) return;
+        debugPrint('QUESTIONNAIRE FLAG: ${_requestsIncidentReport(message)}');
+
+                setState(() {
+          _sessionId = data['session_id'];
+          _messages.add({
+            'role': 'assistant',
+            'text': data['reply'] ?? 'No response received.',
+            'show_questionnaire':
+                _requestsIncidentReport(message) ? 'true' : 'false',
+          });
+        });
+      } else {
+        throw Exception('Server error: ${response.statusCode}');
+      }
+    } catch (_) {
+      if (!mounted) return;
+
+      setState(() {
+        _messages.add({
+          'role': 'assistant',
+          'text':
+              'LawTalks is temporarily unavailable. Please check your connection and try again.',
+        });
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _isSending = false);
+        _scrollToBottom();
+      }
+    }
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _messageController.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: ink,
+      appBar: AppBar(
+        backgroundColor: navy,
+        foregroundColor: ivory,
+        title: const Text('Ask LawTalks'),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: _messages.isEmpty
+                ? const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(28),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            color: peach,
+                            size: 42,
+                          ),
+                          SizedBox(height: 18),
+                          Text(
+                            'How can LawTalks help you?',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: ivory,
+                              fontSize: 21,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          SizedBox(height: 10),
+                          Text(
+                            'Ask about road accident procedures, FIRs, '
+                            'or general information for Punjab and Islamabad.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: muted,
+                              fontSize: 13,
+                              height: 1.6,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : ListView.builder(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.all(18),
+                    itemCount: _messages.length,
+                    itemBuilder: (context, index) {
+                      final message = _messages[index];
+                      final isUser = message['role'] == 'user';
+final showQuestionnaire =
+    message['role'] == 'assistant' &&
+    message['show_questionnaire'] == 'true';
+                      return Align(
+                        alignment: isUser
+                            ? Alignment.centerRight
+                            : Alignment.centerLeft,
+                        child: Container(
+                          constraints: const BoxConstraints(maxWidth: 520),
+                          margin: const EdgeInsets.only(bottom: 14),
+                          padding: const EdgeInsets.all(15),
+                          decoration: BoxDecoration(
+                            color: isUser ? navy : navyCard,
+                            borderRadius: BorderRadius.circular(15),
+                            border: Border.all(color: border),
+                          ),
+                          child: Column(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  children: [
+    SelectableText(
+      message['text'] ?? '',
+      style: const TextStyle(
+        color: ivory,
+        fontSize: 14,
+        height: 1.6,
+      ),
+    ),
+    if (showQuestionnaire) ...[
+      const SizedBox(height: 12),
+      OutlinedButton.icon(
+        onPressed: _openQuestionnaire,
+        icon: const Icon(Icons.assignment_outlined),
+        label: const Text('Open Incident Questionnaire'),
+      ),
+    ],
+  ],
+),
+                          ),
+                        
+                      );
+                    },
+                  ),
+          ),
+          if (_isSending)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: peach,
+                    ),
+                  ),
+                  SizedBox(width: 10),
+                  Text(
+                    'LawTalks is responding...',
+                    style: TextStyle(color: muted, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+          Container(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 18),
+            decoration: const BoxDecoration(
+              color: navy,
+              border: Border(top: BorderSide(color: border)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _messageController,
+                    enabled: !_isSending,
+                    style: const TextStyle(color: ivory),
+                    minLines: 1,
+                    maxLines: 4,
+                    decoration: InputDecoration(
+                      hintText: 'Ask a question...',
+                      hintStyle: const TextStyle(color: muted),
+                      filled: true,
+                      fillColor: ink,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(13),
+                        borderSide: const BorderSide(color: border),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(13),
+                        borderSide: const BorderSide(color: border),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(13),
+                        borderSide: const BorderSide(color: peach),
+                      ),
+                    ),
+                    onSubmitted: (_) => _sendMessage(),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                IconButton.filled(
+                  onPressed: _isSending ? null : _sendMessage,
+                  icon: const Icon(Icons.send_rounded),
+                  style: IconButton.styleFrom(
+                    backgroundColor: peach,
+                    foregroundColor: ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class _Footer extends StatelessWidget {
   const _Footer();
